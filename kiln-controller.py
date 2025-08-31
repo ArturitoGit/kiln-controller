@@ -24,6 +24,7 @@ log.info("Starting kiln controller")
 script_dir = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, script_dir + '/lib/')
 profile_path = config.kiln_profiles_directory
+base_path = config.base_path
 
 from oven import SimulatedOven, RealOven, Profile
 from ovenWatcher import OvenWatcher
@@ -40,15 +41,23 @@ ovenWatcher = OvenWatcher(oven)
 # this ovenwatcher is used in the oven class for restarts
 oven.set_ovenwatcher(ovenWatcher)
 
+
 @app.route('/')
+def root_index():
+    return bottle.redirect(base_path + '/')
+
+
+@app.route(base_path + '/')
 def index():
-    return bottle.redirect('/picoreflow/index.html')
+    return bottle.redirect(base_path + '/picoreflow/index.html')
 
-@app.route('/state')
+
+@app.route(base_path + '/state')
 def state():
-    return bottle.redirect('/picoreflow/state.html')
+    return bottle.redirect(base_path + '/picoreflow/state.html')
 
-@app.get('/api/stats')
+
+@app.get(base_path + '/api/stats')
 def handle_api():
     log.info("/api/stats command received")
     if hasattr(oven,'pid'):
@@ -56,7 +65,7 @@ def handle_api():
             return json.dumps(oven.pid.pidstats)
 
 
-@app.post('/api')
+@app.post(base_path + '/api')
 def handle_api():
     log.info("/api is alive")
 
@@ -129,7 +138,8 @@ def find_profile(wanted):
             return profile
     return None
 
-@app.route('/picoreflow/:filename#.*#')
+
+@app.route(base_path + '/picoreflow/:filename#.*#')
 def send_static(filename):
     log.debug("serving %s" % filename)
     return bottle.static_file(filename, root=os.path.join(os.path.dirname(os.path.realpath(sys.argv[0])), "public"))
@@ -143,7 +153,7 @@ def get_websocket_from_request():
     return wsock
 
 
-@app.route('/control')
+@app.route(base_path + '/picoreflow/control')
 def handle_control():
     wsock = get_websocket_from_request()
     log.info("websocket (control) opened")
@@ -182,7 +192,7 @@ def handle_control():
     log.info("websocket (control) closed")
 
 
-@app.route('/storage')
+@app.route(base_path + '/picoreflow/storage')
 def handle_storage():
     wsock = get_websocket_from_request()
     log.info("websocket (storage) opened")
@@ -229,7 +239,7 @@ def handle_storage():
     log.info("websocket (storage) closed")
 
 
-@app.route('/config')
+@app.route(base_path + '/picoreflow/config')
 def handle_config():
     wsock = get_websocket_from_request()
     log.info("websocket (config) opened")
@@ -243,7 +253,7 @@ def handle_config():
     log.info("websocket (config) closed")
 
 
-@app.route('/status')
+@app.route(base_path + '/picoreflow/status')
 def handle_status():
     wsock = get_websocket_from_request()
     ovenWatcher.add_observer(wsock)
